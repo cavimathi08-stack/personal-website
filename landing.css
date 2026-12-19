@@ -1,0 +1,367 @@
+/* =========================================================
+   Landing page: three full-screen slides
+   ========================================================= */
+
+:root {
+  /* Layers */
+  --z-slide: 1;
+  --z-slide-active: 2;
+  --z-object: 5;
+  --z-cover: 10;
+  --z-cd-rain: 50;
+
+  /* Slide 1 */
+  --type-color: #ffffff;
+  --speaker-width: clamp(220px, 20vw, 560px);
+
+  /* Slide 2 */
+  --cdplayer-width: clamp(220px, 27vw, 480px);
+
+  /* Slide 3 */
+  --intro-bg: #c5e6fc;
+  --intro-ink: #6aa6cc;
+  --intro-outline: #ffffff;
+
+  /* Beat of the "music" bounce (≈ 120 bpm) */
+  --beat: 0.5s;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+/* No scrollbars while the landing sequence is on screen */
+body.landing-active {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+.landing {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0b0b0d;
+}
+
+/* ---------- Slides ---------- */
+
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: var(--z-slide);
+  background-position: center;
+  background-size: cover;        /* fills screen, keeps proportions */
+  background-repeat: no-repeat;
+}
+
+.slide[hidden] {
+  display: none;
+}
+
+.slide.is-active {
+  z-index: var(--z-slide-active);
+}
+
+.slide--2026 {
+  background-image: url("images/defaultBG2026.jpg");
+  background-position: 30% center;
+}
+
+.slide--2008 {
+  background-image: url("images/defaultBG2008.png");
+}
+
+.slide--intro {
+  background: var(--intro-bg);
+}
+
+/* Full-screen dark seal used at the end of the speaker transition */
+.slide__cover {
+  position: absolute;
+  inset: 0;
+  background: #0b0b0d;
+  opacity: 0;
+  pointer-events: none;
+  z-index: var(--z-cover);
+}
+
+/* ---------- Clickable hero objects ---------- */
+
+.hero-object {
+  position: absolute;
+  left: 50%;
+  z-index: var(--z-object);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.hero-object:focus-visible {
+  outline: 3px dashed rgba(255, 255, 255, 0.85);
+  outline-offset: 8px;
+  border-radius: 24px;
+}
+
+.hero-object__img {
+  display: block;
+  width: 100%;
+  height: auto;              /* preserves the image's proportions */
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.hero-object--speaker {
+  top: 62%;                  /* centre, slightly below the middle */
+  width: var(--speaker-width);
+}
+
+.hero-object--cdplayer {
+  top: 52%;
+  width: var(--cdplayer-width);
+}
+
+/* Freeze the idle bounce once the object has been clicked */
+.hero-object.is-engaged .hero-object__img {
+  animation-play-state: paused;
+}
+
+/* ---------- Idle "playing music" bounce ---------- */
+
+.bounce {
+  transform-origin: 50% 85%;
+  animation: music-bounce var(--beat) ease-in-out infinite;
+}
+
+.bounce--wobble {
+  animation-name: music-bounce-wobble;
+}
+
+@keyframes music-bounce {
+  0%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+  15%      { transform: translateY(1px) scale(1.012, 0.985) rotate(-0.6deg); }
+  40%      { transform: translateY(-5px) scale(0.995, 1.01) rotate(0.5deg); }
+  65%      { transform: translateY(0) scale(1.006, 0.994) rotate(-0.3deg); }
+}
+
+@keyframes music-bounce-wobble {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  20%      { transform: translateY(-4px) rotate(-1deg); }
+  45%      { transform: translateY(0) rotate(0.8deg) scale(1.008, 0.992); }
+  70%      { transform: translateY(-2px) rotate(-0.4deg); }
+}
+
+/* ---------- Slide 1 typewriter ---------- */
+
+.typewriter {
+  position: absolute;
+  left: clamp(20px, 5.5vw, 96px);
+  top: 36%;
+  margin: 0;
+  max-width: 90vw;
+  color: var(--type-color);
+  font-family: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  font-size: clamp(1.75rem, 4.2vw, 3.75rem);
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-shadow: 0 2px 18px rgba(0, 40, 90, 0.25);
+  z-index: var(--z-object);
+}
+
+.typewriter::after {
+  content: "";
+  display: inline-block;
+  width: 0.06em;
+  height: 0.95em;
+  margin-left: 0.08em;
+  vertical-align: -0.1em;
+  background: currentColor;
+  animation: caret-blink 0.9s steps(1) infinite;
+}
+
+.typewriter.is-typing::after {
+  animation: none;           /* solid caret while typing */
+}
+
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+
+/* ---------- Falling CDs ---------- */
+
+.cd-rain {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-cd-rain);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cd {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  height: auto;              /* square source, kept square */
+  will-change: transform;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+}
+
+/* ---------- Slide 3 ---------- */
+
+.intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(20px, 5vw, 96px);
+}
+
+.intro__content {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3vw, 44px);
+}
+
+.intro__name {
+  margin: 0;
+  font-family: "Festive", cursive;
+  font-weight: 400;
+  font-size: clamp(3.5rem, 13vw, 10.5rem);
+  line-height: 0.95;
+  color: var(--intro-ink);
+  /* White outline, as in the mock-up */
+  text-shadow:
+    2px 0 0 var(--intro-outline), -2px 0 0 var(--intro-outline),
+    0 2px 0 var(--intro-outline), 0 -2px 0 var(--intro-outline),
+    2px 2px 0 var(--intro-outline), -2px -2px 0 var(--intro-outline),
+    2px -2px 0 var(--intro-outline), -2px 2px 0 var(--intro-outline),
+    3px 0 0 var(--intro-outline), -3px 0 0 var(--intro-outline),
+    0 3px 0 var(--intro-outline), 0 -3px 0 var(--intro-outline);
+}
+
+/* Cleaner outline where stroke-behind-fill is supported */
+@supports (paint-order: stroke fill) and (-webkit-text-stroke: 1px #fff) {
+  .intro__name {
+    text-shadow: none;
+    -webkit-text-stroke: 0.09em var(--intro-outline);
+    paint-order: stroke fill;
+  }
+}
+
+.intro__line {
+  display: block;
+}
+
+.intro__line--indent {
+  margin-left: 0.6em;
+}
+
+.intro__portrait {
+  flex: 0 0 auto;
+  width: clamp(120px, 17vw, 240px);
+  max-height: 68vh;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.intro__portrait:focus-visible {
+  outline: 3px dashed var(--intro-ink);
+  outline-offset: 8px;
+  border-radius: 24px;
+}
+
+.intro__portrait-img {
+  display: block;
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: portrait-wiggle 2.4s ease-in-out infinite;
+  transform-origin: 50% 85%;
+  pointer-events: none;
+}
+
+.intro__portrait.is-cartwheeling .intro__portrait-img {
+  animation-play-state: paused;
+}
+
+@keyframes portrait-wiggle {
+  0%, 100% { transform: rotate(-2deg); }
+  50%      { transform: rotate(2deg); }
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 640px) {
+  :root {
+    --speaker-width: clamp(220px, 78vw, 420px);
+    --cdplayer-width: clamp(200px, 72vw, 380px);
+  }
+
+  .typewriter {
+    top: 28%;
+  }
+
+  .hero-object--speaker {
+    top: 58%;
+  }
+
+  .intro {
+    justify-content: center;
+  }
+
+  .intro__content {
+    gap: clamp(10px, 3vw, 18px);
+  }
+
+  .intro__name {
+    font-size: 10vw;
+  }
+
+  .intro__line--indent {
+    margin-left: 0.35em;
+  }
+
+  .intro__portrait {
+    width: clamp(88px, 24vw, 140px);
+  }
+}
+
+/* Users who ask for less motion get still objects; transitions are shortened in JS */
+@media (prefers-reduced-motion: reduce) {
+  .bounce,
+  .intro__portrait-img,
+  .typewriter::after {
+    animation: none;
+  }
+}

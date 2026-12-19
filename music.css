@@ -1,0 +1,242 @@
+/* =========================================================
+   Page flow after the landing + scroll-driven CD collection
+   ========================================================= */
+
+/* ---------- After the landing sequence ----------
+   Until the CD rain finishes, the landing is fixed and the page can't scroll.
+   Afterwards it becomes the first screen in normal flow, so the sections
+   below can be scrolled to. */
+
+body:not(.landing-done) .music {
+  display: none;
+}
+
+body.landing-done {
+  height: auto;
+}
+
+body.landing-done .landing {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100vh;
+  height: 100svh; /* stays still while mobile browser bars show/hide */
+}
+
+/* ---------- CD collection ---------- */
+
+.music {
+  --music-bg: #0b1430;
+  --music-bg-deep: #070d22;
+  --music-ink: #f1f4ff;
+  --music-ink-soft: #9db0e0;
+  --disc: min(50vmin, 440px);
+
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 40%, #13214a 0%, var(--music-bg) 45%, var(--music-bg-deep) 100%);
+  color: var(--music-ink);
+}
+
+/* The tall scroll track: its height is what the user scrolls through */
+.music__track {
+  position: relative;
+  height: calc(var(--screens, 5) * 100vh);
+  height: calc(var(--screens, 5) * 100svh);
+}
+
+/* Stays pinned to the viewport while the track scrolls past */
+.music__sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 6vh, 64px);
+}
+
+.music__stage {
+  position: relative;
+  width: var(--disc);
+  height: var(--disc);
+  flex: 0 0 auto;
+}
+
+/* ---------- Discs (shared) ---------- */
+
+.cd-disc {
+  position: absolute;
+  border-radius: 50%;
+  overflow: hidden;
+  /* punch the centre hole */
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0 6.5%, #000 calc(6.5% + 0.5px));
+          mask: radial-gradient(circle at 50% 50%, transparent 0 6.5%, #000 calc(6.5% + 0.5px));
+}
+
+.cd-disc__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* square artwork, never stretched */
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Clear plastic hub ring around the hole */
+.cd-disc__hub {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 0 6.5%,
+    rgba(225, 233, 250, 0.7) 6.8% 8.6%,
+    rgba(200, 215, 245, 0.28) 8.8% 15%,
+    rgba(10, 18, 40, 0.45) 15.2% 15.9%,
+    transparent 16.2%
+  );
+}
+
+/* ---------- Background fan ---------- */
+
+.music__bg {
+  position: absolute;
+  inset: 0;
+}
+
+.cd-disc--bg {
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  filter: brightness(0.35) saturate(0.8);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  will-change: transform, opacity;
+}
+
+/* ---------- Main disc ---------- */
+
+.music__glow {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(140, 175, 255, 0.28) 0%, rgba(140, 175, 255, 0.08) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+.music__disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.music__spin {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.cd-disc--main {
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cd-disc--main:first-child {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Iridescent sheen: does not rotate, so the light stays put while the CD spins */
+.music__disc .cd-disc__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0 6.5%, #000 calc(6.5% + 0.5px));
+          mask: radial-gradient(circle at 50% 50%, transparent 0 6.5%, #000 calc(6.5% + 0.5px));
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    conic-gradient(
+      from 20deg,
+      rgba(255, 120, 220, 0) 0deg,
+      rgba(120, 220, 255, 0.45) 40deg,
+      rgba(255, 255, 255, 0) 80deg,
+      rgba(255, 210, 120, 0.35) 140deg,
+      rgba(190, 130, 255, 0) 180deg,
+      rgba(255, 120, 220, 0.4) 220deg,
+      rgba(255, 255, 255, 0) 260deg,
+      rgba(120, 255, 210, 0.35) 310deg,
+      rgba(255, 120, 220, 0) 360deg
+    );
+  mix-blend-mode: screen;
+  opacity: 0.6;
+}
+
+.music__disc .cd-disc__hub {
+  z-index: 1;
+}
+
+/* ---------- Album text ---------- */
+
+.music__info {
+  position: relative;
+  width: min(92vw, 680px);
+  height: 5.2em;
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.music__album {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.music__album:first-child {
+  opacity: 1;
+}
+
+.music__title,
+.music__artist {
+  margin: 0;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+.music__title {
+  font-family: "Press Start 2P", "VT323", monospace;
+  font-size: clamp(0.85rem, 1.9vw, 1.3rem);
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--music-ink);
+  text-shadow: 0 0 12px rgba(150, 185, 255, 0.35);
+}
+
+.music__artist {
+  margin-top: 0.45em;
+  font-family: "VT323", monospace;
+  font-size: clamp(1.15rem, 2.3vw, 1.6rem);
+  letter-spacing: 0.08em;
+  color: var(--music-ink-soft);
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 640px) {
+  .music {
+    --disc: min(72vw, 46svh);
+  }
+}
