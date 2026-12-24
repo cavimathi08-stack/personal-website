@@ -20,7 +20,6 @@
   <link rel="preload" as="image" href="images/PageSplit.png">
 
   <link rel="stylesheet" href="landing.css">
-  <link rel="stylesheet" href="music.css">
 </head>
 <body class="landing-active">
 
@@ -72,41 +71,22 @@
     <div class="page-split" aria-hidden="true"><div class="page-split__strip"></div></div>
 
     <!-- CHARACTERS: the two illustrated characters.
-         Each will link to its own page later: put the URL in data-href. -->
+         CaviMusic links to the CD page; CaviDance will link to its page later
+         (turn it into an <a href="..."> like CaviMusic). -->
     <section class="characters" id="characters" aria-label="Characters">
       <div class="characters__row">
         <button class="character" type="button" data-href="" aria-label="Character in a red dance outfit">
           <img class="character__img" src="images/CaviDance.png" alt="" draggable="false">
         </button>
-        <button class="character" type="button" data-href="" aria-label="Character with headphones and a CD player">
+        <a class="character" href="music.html" aria-label="My CD Obsession: character with headphones and a CD player">
           <img class="character__img" src="images/CaviMusic.png" alt="" draggable="false">
-        </button>
+        </a>
       </div>
     </section>
 
-  <!-- CD COLLECTION: scroll-driven, sits underneath the title (slide 3).
-       Albums are built from albums.js; the sticky stage holds the CD in place. -->
-  <section class="music" id="music" aria-label="My CD collection">
-    <div class="music__track">
-      <div class="music__sticky">
-        <div class="music__stage">
-          <div class="music__bg" aria-hidden="true"></div>
-          <div class="music__glow" aria-hidden="true"></div>
-          <div class="music__disc" aria-hidden="true">
-            <div class="music__spin"></div>
-            <span class="cd-disc__sheen"></span>
-            <span class="cd-disc__hub"></span>
-          </div>
-        </div>
-        <div class="music__info" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
   </main>
 
   <script src="animations.js"></script>
   <script src="landing.js"></script>
-  <script src="albums.js"></script>
-  <script src="music.js"></script>
 </body>
 </html>

@@ -1,26 +1,110 @@
 /* =========================================================
-   Page flow after the landing + scroll-driven CD collection
+   "My CD Obsession" page (music.html)
+   Title, then the scroll-driven CD collection on the tiled bg1.png.
    ========================================================= */
 
-/* ---------- After the landing sequence ----------
-   The CD collection waits until the candle has lit the page. */
+:root {
+  --tile: clamp(420px, 42vmax, 820px);   /* drawn width of one bg1 tile */
+  --page-ink: #2f6f9f;                    /* title fill */
+  --page-outline: #ffffff;                /* title outline */
+}
 
-body:not(.landing-done) .music {
-  display: none;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body.music-page {
+  background-color: #b9e0ee;
+  background-image: url("images/bg1.png");
+  background-repeat: repeat;   /* tiled, never stretched */
+  background-size: var(--tile) auto;
+  background-position: center top;
+  overflow-x: clip;
+}
+
+/* ---------- Back link ----------
+   Fixed in the corner so it stays reachable while the CDs are pinned. */
+
+.back-link {
+  position: fixed;
+  top: clamp(12px, 2.5vh, 24px);
+  left: clamp(12px, 2.5vw, 28px);
+  z-index: 20;
+  padding: 0.7em 1em 0.6em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 2px 10px rgba(20, 40, 80, 0.15);
+  color: var(--page-ink);
+  font-family: "Press Start 2P", "VT323", monospace;
+  font-size: clamp(0.6rem, 1.1vw, 0.75rem);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  -webkit-font-smoothing: none;
+  -webkit-backdrop-filter: blur(4px);
+          backdrop-filter: blur(4px);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.back-link:hover {
+  background: rgba(255, 255, 255, 0.95);
+  transform: translateX(-2px);
+}
+
+.back-link:focus-visible {
+  outline: 3px dashed var(--page-ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Page title ---------- */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46vh;
+  min-height: 46svh;
+  padding: clamp(32px, 8vh, 96px) clamp(20px, 5vw, 96px) clamp(8px, 2vh, 24px);
+  text-align: center;
+}
+
+.page-title {
+  margin: 0;
+  font-family: "Festive", cursive;
+  font-weight: 400;
+  font-size: clamp(3.2rem, 11vw, 9rem);
+  line-height: 1;
+  color: var(--page-ink);
+  /* white outline, same treatment as the name on the main page */
+  text-shadow:
+    2px 0 0 var(--page-outline), -2px 0 0 var(--page-outline),
+    0 2px 0 var(--page-outline), 0 -2px 0 var(--page-outline),
+    2px 2px 0 var(--page-outline), -2px -2px 0 var(--page-outline),
+    2px -2px 0 var(--page-outline), -2px 2px 0 var(--page-outline);
+}
+
+@supports (paint-order: stroke fill) and (-webkit-text-stroke: 1px #fff) {
+  .page-title {
+    text-shadow: none;
+    -webkit-text-stroke: 0.09em var(--page-outline);
+    paint-order: stroke fill;
+  }
 }
 
 /* ---------- CD collection ---------- */
 
 .music {
-  --music-bg: #0b1430;
-  --music-bg-deep: #070d22;
-  --music-ink: #f1f4ff;
-  --music-ink-soft: #9db0e0;
-  --disc: min(50vmin, 440px);
+  --music-ink: #17325a;
+  --music-ink-soft: #3d6797;
+  --disc: min(46vmin, 420px);
 
   position: relative;
-  background:
-    radial-gradient(ellipse at 50% 40%, #13214a 0%, var(--music-bg) 45%, var(--music-bg-deep) 100%);
   color: var(--music-ink);
 }
 
@@ -42,7 +126,21 @@ body:not(.landing-done) .music {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(28px, 6vh, 64px);
+  gap: clamp(20px, 4.5vh, 52px);
+}
+
+/* "My Current Top 5 Albums": stays above the CD while it is pinned */
+.music__heading {
+  margin: 0;
+  font-family: "Press Start 2P", "VT323", monospace;
+  font-weight: 400;
+  font-size: clamp(0.8rem, 1.7vw, 1.15rem);
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  text-align: center;
+  color: var(--music-ink);
+  -webkit-font-smoothing: none;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.75);
 }
 
 .music__stage {
@@ -103,8 +201,8 @@ body:not(.landing-done) .music {
   height: 100%;
   opacity: 0;
   transform: translate(-50%, -50%);
-  filter: brightness(0.35) saturate(0.8);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  filter: brightness(0.55) saturate(0.75);
+  box-shadow: 0 10px 26px rgba(20, 40, 80, 0.3);
   will-change: transform, opacity;
 }
 
@@ -114,7 +212,7 @@ body:not(.landing-done) .music {
   position: absolute;
   inset: -18%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(140, 175, 255, 0.28) 0%, rgba(140, 175, 255, 0.08) 45%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.15) 45%, transparent 70%);
   pointer-events: none;
 }
 
@@ -123,8 +221,8 @@ body:not(.landing-done) .music {
   inset: 0;
   border-radius: 50%;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.22),
-    0 24px 60px rgba(0, 0, 0, 0.55);
+    0 0 0 1px rgba(255, 255, 255, 0.4),
+    0 24px 50px rgba(20, 40, 80, 0.4);
 }
 
 .music__spin {
@@ -208,7 +306,7 @@ body:not(.landing-done) .music {
   line-height: 1.6;
   letter-spacing: 0.04em;
   color: var(--music-ink);
-  text-shadow: 0 0 12px rgba(150, 185, 255, 0.35);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.75);
 }
 
 .music__artist {
@@ -217,12 +315,13 @@ body:not(.landing-done) .music {
   font-size: clamp(1.15rem, 2.3vw, 1.6rem);
   letter-spacing: 0.08em;
   color: var(--music-ink-soft);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 /* ---------- Small screens ---------- */
 
 @media (max-width: 640px) {
   .music {
-    --disc: min(72vw, 46svh);
+    --disc: min(70vw, 42svh);
   }
 }

@@ -421,9 +421,12 @@ body.landing-active {
 }
 
 .character {
+  display: block;            /* same box whether it's a <button> or a link */
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

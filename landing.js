@@ -383,7 +383,29 @@
      Boot
      --------------------------------------------------------- */
 
+  /** Coming back from another page to a section (e.g. index.html#characters)? */
+  function arrivingAtSection() {
+    if (!location.hash) return null;
+    try {
+      return document.querySelector(location.hash);
+    } catch (e) {
+      return null; // not a valid selector
+    }
+  }
+
   function init() {
+    bindPortrait();
+
+    // Returning from another page: skip the candle and go straight to the section
+    const section = arrivingAtSection();
+    if (section) {
+      state.phase = "revealed";
+      el.landing.classList.add("is-done");
+      unlockPage();
+      section.scrollIntoView({ block: "start" });
+      return;
+    }
+
     layoutAltar();
 
     const { w, h } = viewport();
@@ -417,7 +439,9 @@
       typewriter(el.hint, el.hint.dataset.text, { speed: 85, startDelay: 600 });
       await tween(1400, (e) => { state.intro = e; }, easeOut);
     });
+  }
 
+  function bindPortrait() {
     let portraitAnimating = false;
     el.portrait.addEventListener("click", async () => {
       if (portraitAnimating) return;

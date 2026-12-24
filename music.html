@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My CD Obsession · Changavi Mathialagan</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Festive&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+  <link rel="preload" as="image" href="images/bg1.png">
+
+  <link rel="stylesheet" href="music.css">
+</head>
+<body class="music-page">
+
+  <!-- Back to the characters on the main page (skips the candle intro) -->
+  <a class="back-link" href="index.html#characters">&larr; Back</a>
+
+  <header class="page-header">
+    <h1 class="page-title">My CD Obsession</h1>
+  </header>
+
+  <main>
+    <!-- CD COLLECTION: scroll-driven. Albums are built from albums.js;
+         the sticky stage holds the CD in place while scrolling changes albums. -->
+    <section class="music" id="music" aria-label="My current top 5 albums">
+      <div class="music__track">
+        <div class="music__sticky">
+          <h2 class="music__heading">My Current Top 5 Albums</h2>
+          <div class="music__stage">
+            <div class="music__bg" aria-hidden="true"></div>
+            <div class="music__glow" aria-hidden="true"></div>
+            <div class="music__disc" aria-hidden="true">
+              <div class="music__spin"></div>
+              <span class="cd-disc__sheen"></span>
+              <span class="cd-disc__hub"></span>
+            </div>
+          </div>
+          <div class="music__info" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="animations.js"></script>
+  <script src="albums.js"></script>
+  <script src="music.js"></script>
+</body>
+</html>
