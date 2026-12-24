@@ -8,10 +8,13 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Festive&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
   <link rel="preload" as="image" href="images/bg1.png">
+  <link rel="preload" as="image" href="images/Header.png">
+  <link rel="preload" as="image" href="images/CDPlayer.png">
 
+  <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="music.css">
 </head>
 <body class="music-page">
@@ -43,10 +46,38 @@
         </div>
       </div>
     </section>
+
+    <!-- CD PLAYER + CD COLLECTION: click a CD to load it into the player.
+         Built by player.js from albums.js. -->
+    <section class="jukebox" id="player-section" aria-label="CD player">
+      <div class="jukebox__row">
+        <div class="player">
+          <div class="player__art">
+            <img class="player__img player__img--open" src="images/CDPlayerOpen.png" alt="" draggable="false">
+            <img class="player__img player__img--closed" src="images/CDPlayer.png" alt="CD player" draggable="false">
+            <div class="player__disc is-empty" aria-hidden="true">
+              <img class="player__disc-art" src="" alt="" draggable="false">
+            </div>
+            <div class="player__notes" aria-hidden="true"></div>
+          </div>
+          <p class="player__now" aria-live="polite">
+            <span class="player__now-label">Disc loaded:</span>
+            <span class="player__now-title">None yet, pick a CD</span>
+          </p>
+        </div>
+
+        <div class="rack">
+          <h2 class="rack__heading">My CD Collection</h2>
+          <ul class="rack__list"></ul>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <script src="site.js"></script>
   <script src="animations.js"></script>
   <script src="albums.js"></script>
   <script src="music.js"></script>
+  <script src="player.js"></script>
 </body>
 </html>

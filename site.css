@@ -1,0 +1,205 @@
+/* =========================================================
+   Shared across pages: fonts, header, footer
+   ========================================================= */
+
+:root {
+  /* Header.png is drawn at this height and repeated across the page
+     (its width follows, so it is never stretched) */
+  --header-height: clamp(56px, 8vh, 84px);
+  --footer-height: clamp(56px, 8vh, 84px);
+
+  /* Text and icons on top of the header/footer artwork */
+  --chrome-ink: #ffffff;
+  --chrome-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Fonts ----------
+   Everything is Philosopher in capitals, except the name on the main page
+   (which sets its own font and turns capitals off). */
+
+body {
+  font-family: "Philosopher", sans-serif;
+  text-transform: uppercase;
+}
+
+button {
+  font: inherit;
+  text-transform: inherit;
+}
+
+/* Font helper classes */
+.philosopher-regular {
+  font-family: "Philosopher", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.philosopher-bold {
+  font-family: "Philosopher", sans-serif;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.philosopher-regular-italic {
+  font-family: "Philosopher", sans-serif;
+  font-weight: 400;
+  font-style: italic;
+}
+
+.philosopher-bold-italic {
+  font-family: "Philosopher", sans-serif;
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* Sections reached by a link (e.g. index.html#characters) stop below the header */
+[id] {
+  scroll-margin-top: var(--header-height);
+}
+
+/* ---------- Header + footer artwork ----------
+   Header.png is a 2000x2000 canvas with a vertical border strip on its
+   right side (x 1373 to 2000, the rest transparent). A strip element turns
+   it horizontal and repeats it across the screen, never stretched:
+   - header: plain edge at the very top, scalloped edge hanging down
+   - footer: plain edge at the very bottom, scalloped edge facing up */
+
+.site-header,
+.site-footer {
+  --band: var(--header-height);                 /* thickness of the border */
+  --art: calc(var(--band) / 0.3135);            /* drawn size of the whole 2000px canvas */
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.site-footer {
+  --band: var(--footer-height);
+}
+
+.site-header::before,
+.site-footer::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: var(--band);
+  height: calc(100vw + var(--art));
+  background-image: url("images/Header.png");
+  background-repeat: repeat-y;
+  background-size: var(--art) auto;
+  background-position: calc(var(--art) * -0.6865) 0;   /* show only the strip */
+  transform: translate(-50%, -50%) rotate(-90deg);
+  pointer-events: none;
+}
+
+.site-footer::before {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;                          /* under the candle landing (z 100) */
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+/* Pages other than the main page: tucked away until summoned */
+.site-header[data-mode="reveal"] {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.site-header[data-mode="reveal"].is-shown {
+  transform: none;
+  opacity: 1;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: clamp(20px, 6vw, 88px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav__link {
+  display: inline-block;
+  padding: 0.35em 0.6em;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--chrome-ink);
+  font-family: "Philosopher", sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 1.6vw, 1.25rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-shadow: var(--chrome-shadow);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.site-nav__link:hover {
+  transform: translateY(-2px);
+}
+
+.site-nav__link[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 2px;
+}
+
+.site-nav__link:focus-visible,
+.site-footer__link:focus-visible {
+  outline: 2px dashed var(--chrome-ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  position: relative;
+  z-index: 5;
+  height: var(--footer-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.site-footer__links {
+  display: flex;
+  gap: clamp(20px, 5vw, 56px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__link {
+  display: block;
+  width: clamp(24px, 3vw, 32px);
+  height: clamp(24px, 3vw, 32px);
+  color: var(--chrome-ink);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  transition: transform 0.2s ease;
+}
+
+.site-footer__link:hover {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.site-footer__link svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
