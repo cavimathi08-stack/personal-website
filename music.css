@@ -3,24 +3,10 @@
    ========================================================= */
 
 /* ---------- After the landing sequence ----------
-   Until the CD rain finishes, the landing is fixed and the page can't scroll.
-   Afterwards it becomes the first screen in normal flow, so the sections
-   below can be scrolled to. */
+   The CD collection waits until the candle has lit the page. */
 
 body:not(.landing-done) .music {
   display: none;
-}
-
-body.landing-done {
-  height: auto;
-}
-
-body.landing-done .landing {
-  position: relative;
-  inset: auto;
-  width: 100%;
-  height: 100vh;
-  height: 100svh; /* stays still while mobile browser bars show/hide */
 }
 
 /* ---------- CD collection ---------- */

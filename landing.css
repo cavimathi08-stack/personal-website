@@ -1,29 +1,33 @@
 /* =========================================================
-   Landing page: three full-screen slides
+   Landing page: candlelight reveal
    ========================================================= */
 
 :root {
-  /* Layers */
-  --z-slide: 1;
-  --z-slide-active: 2;
-  --z-object: 5;
-  --z-cover: 10;
-  --z-cd-rain: 50;
+  /* Layers inside the scene */
+  --z-landing: 100;
+  --z-altar: 2;
+  --z-darkness: 3;
+  --z-warmth: 4;
+  --z-lamp: 5;
+  --z-hint: 6;
 
-  /* Slide 1 */
-  --type-color: #ffffff;
-  --speaker-width: clamp(220px, 20vw, 560px);
+  /* Background tile: drawn at this width, height follows (never stretched) */
+  --tile: clamp(420px, 42vmax, 820px);
 
-  /* Slide 2 */
-  --cdplayer-width: clamp(220px, 27vw, 480px);
+  /* Centre candle: size of its (mostly transparent) 1:1 canvas.
+     The candle itself is ~61% of the canvas height. */
+  --altar-size: min(40vh, 62vw);
 
-  /* Slide 3 */
+  /* Carried lamp: size of its 1:1 canvas (the lamp is ~50% of it) */
+  --lamp-size: clamp(130px, 15vmin, 210px);
+
+  /* "find the candle..." */
+  --hint-color: #f6e6c8;
+
+  /* Intro (after the landing) */
   --intro-bg: #c5e6fc;
   --intro-ink: #6aa6cc;
   --intro-outline: #ffffff;
-
-  /* Beat of the "music" bounce (≈ 120 bpm) */
-  --beat: 0.5s;
 }
 
 *,
@@ -36,201 +40,240 @@ html,
 body {
   margin: 0;
   height: 100%;
+  background: #000;
 }
 
-/* No scrollbars while the landing sequence is on screen */
+/* No scrolling while the landing experience is on screen */
 body.landing-active {
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: manipulation;
 }
+
+/* ---------- Website background ----------
+   bg2.png tiled behind the whole site (the CD collection has its own navy) */
+
+.site {
+  background-color: #b9e0ee;
+  background-image: url("images/bg2.png");
+  background-repeat: repeat;   /* tiled, never stretched */
+  background-size: var(--tile) auto;
+  background-position: center top;
+}
+
+/* ---------- Landing overlay ----------
+   Sits over the website's first screen; the darkness hides it until lit.
+   Removed entirely once the page is lit and the candle has floated away. */
 
 .landing {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  z-index: var(--z-landing);
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: #0b0b0d;
 }
 
-/* ---------- Slides ---------- */
-
-.slide {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  z-index: var(--z-slide);
-  background-position: center;
-  background-size: cover;        /* fills screen, keeps proportions */
-  background-repeat: no-repeat;
-}
-
-.slide[hidden] {
+.landing.is-done {
   display: none;
 }
 
-.slide.is-active {
-  z-index: var(--z-slide-active);
-}
+/* ---------- Scene ---------- */
 
-.slide--2026 {
-  background-image: url("images/defaultBG2026.jpg");
-  background-position: 30% center;
-}
-
-.slide--2008 {
-  background-image: url("images/defaultBG2008.png");
-}
-
-.slide--intro {
-  background: var(--intro-bg);
-}
-
-/* Full-screen dark seal used at the end of the speaker transition */
-.slide__cover {
+.scene {
   position: absolute;
   inset: 0;
-  background: #0b0b0d;
-  opacity: 0;
-  pointer-events: none;
-  z-index: var(--z-cover);
-}
-
-/* ---------- Clickable hero objects ---------- */
-
-.hero-object {
-  position: absolute;
-  left: 50%;
-  z-index: var(--z-object);
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  -webkit-tap-highlight-color: transparent;
-  will-change: transform;
-}
-
-.hero-object:focus-visible {
-  outline: 3px dashed rgba(255, 255, 255, 0.85);
-  outline-offset: 8px;
-  border-radius: 24px;
-}
-
-.hero-object__img {
-  display: block;
-  width: 100%;
-  height: auto;              /* preserves the image's proportions */
+  overflow: hidden;
+  touch-action: none;          /* dragging a finger moves the light, not the page */
+  -webkit-user-select: none;
   user-select: none;
-  -webkit-user-drag: none;
-  pointer-events: none;
 }
 
-.hero-object--speaker {
-  top: 62%;                  /* centre, slightly below the middle */
-  width: var(--speaker-width);
-}
+/* ---------- Darkness + candlelight ----------
+   --lx / --ly: light centre (px), --lr: light radius (px).
+   The gradient is see-through (warm-tinted) in the middle and fades to
+   solid black at the edge, so only a soft circle of the room shows. */
 
-.hero-object--cdplayer {
-  top: 52%;
-  width: var(--cdplayer-width);
-}
+.darkness {
+  --lx: -9999px;
+  --ly: -9999px;
+  --lr: 0px;
 
-/* Freeze the idle bounce once the object has been clicked */
-.hero-object.is-engaged .hero-object__img {
-  animation-play-state: paused;
-}
-
-/* ---------- Idle "playing music" bounce ---------- */
-
-.bounce {
-  transform-origin: 50% 85%;
-  animation: music-bounce var(--beat) ease-in-out infinite;
-}
-
-.bounce--wobble {
-  animation-name: music-bounce-wobble;
-}
-
-@keyframes music-bounce {
-  0%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
-  15%      { transform: translateY(1px) scale(1.012, 0.985) rotate(-0.6deg); }
-  40%      { transform: translateY(-5px) scale(0.995, 1.01) rotate(0.5deg); }
-  65%      { transform: translateY(0) scale(1.006, 0.994) rotate(-0.3deg); }
-}
-
-@keyframes music-bounce-wobble {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  20%      { transform: translateY(-4px) rotate(-1deg); }
-  45%      { transform: translateY(0) rotate(0.8deg) scale(1.008, 0.992); }
-  70%      { transform: translateY(-2px) rotate(-0.4deg); }
-}
-
-/* ---------- Slide 1 typewriter ---------- */
-
-.typewriter {
   position: absolute;
-  left: clamp(20px, 5.5vw, 96px);
-  top: 36%;
+  inset: 0;
+  z-index: var(--z-darkness);
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--lx) var(--ly),
+    rgba(40, 18, 0, 0) 0,
+    rgba(30, 12, 0, 0.06) calc(var(--lr) * 0.3),
+    rgba(14, 5, 0, 0.42) calc(var(--lr) * 0.62),
+    rgba(4, 1, 0, 0.82) calc(var(--lr) * 0.85),
+    #000 var(--lr)
+  );
+}
+
+/* Warm wash on top of what the light reveals */
+.warmth {
+  --lx: -9999px;
+  --ly: -9999px;
+  --lr: 0px;
+
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-warmth);
+  pointer-events: none;
+  mix-blend-mode: soft-light;  /* warms the colours without washing them out */
+  background: radial-gradient(
+    circle at var(--lx) var(--ly),
+    rgba(255, 170, 60, 0.85) 0,
+    rgba(255, 150, 50, 0.45) calc(var(--lr) * 0.5),
+    rgba(255, 140, 40, 0) calc(var(--lr) * 0.95)
+  );
+}
+
+/* Once fully lit, the darkness is gone for good */
+.landing.is-revealed .darkness {
+  display: none;
+}
+
+.landing.is-revealed .warmth {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+/* ---------- "find the candle..." ---------- */
+
+.landing__hint {
+  position: absolute;
+  left: clamp(20px, 4.5vw, 72px);
+  top: clamp(20px, 6vh, 64px);
+  z-index: var(--z-hint);
   margin: 0;
   max-width: 90vw;
-  color: var(--type-color);
-  font-family: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 300;
-  font-size: clamp(1.75rem, 4.2vw, 3.75rem);
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  color: var(--hint-color);
+  font-family: "Gaegu", "Comic Sans MS", cursive;
+  font-weight: 400;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  letter-spacing: 0.02em;
   white-space: nowrap;
-  text-shadow: 0 2px 18px rgba(0, 40, 90, 0.25);
-  z-index: var(--z-object);
+  text-shadow: 0 0 14px rgba(255, 180, 90, 0.35);
+  pointer-events: none;
 }
 
-.typewriter::after {
+.landing__hint::after {
   content: "";
   display: inline-block;
-  width: 0.06em;
-  height: 0.95em;
+  width: 0.07em;
+  height: 0.9em;
   margin-left: 0.08em;
-  vertical-align: -0.1em;
+  vertical-align: -0.08em;
   background: currentColor;
   animation: caret-blink 0.9s steps(1) infinite;
 }
 
-.typewriter.is-typing::after {
-  animation: none;           /* solid caret while typing */
+.landing__hint.is-typing::after {
+  animation: none;             /* solid caret while typing */
 }
 
 @keyframes caret-blink {
   50% { opacity: 0; }
 }
 
-/* ---------- Falling CDs ---------- */
+/* ---------- Centre candle ---------- */
 
-.cd-rain {
+.altar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: var(--z-altar);
+  width: var(--altar-size);
+  height: var(--altar-size);
+  /* the candle (not its canvas) sits in the exact centre; offsets set in JS */
+  transform: translate(var(--altar-dx, -50%), var(--altar-dy, -50%));
+  pointer-events: none;
+}
+
+.altar__img {
   position: absolute;
   inset: 0;
-  z-index: var(--z-cd-rain);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;   /* keeps proportions and transparency */
+}
+
+.altar__img--lit {
+  opacity: 0;
+}
+
+/* Warm glow at the flame; positioned in JS on the flame point */
+.altar__glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  background: radial-gradient(circle, rgba(255, 214, 120, 0.75) 0%, rgba(255, 170, 60, 0.32) 32%, rgba(255, 140, 40, 0) 70%);
+  mix-blend-mode: screen;
+}
+
+.altar.is-lit .altar__glow {
+  animation: glow-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes glow-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50%      { transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* ---------- Carried lamp ---------- */
+
+.lamp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-lamp);
+  width: var(--lamp-size);
+  height: var(--lamp-size);
+  opacity: 0;
   pointer-events: none;
+  will-change: transform;
+}
+
+.lamp__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lamp__img--side {
+  opacity: 0;
+}
+
+/* Gentle flame flicker on the carried lamp */
+.lamp__img--front {
+  transform-origin: 50% 70%;
+  animation: lamp-sway 2.6s ease-in-out infinite;
+}
+
+@keyframes lamp-sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+
+/* ---------- Introduction (follows the landing) ---------- */
+
+.intro-section {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
   overflow: hidden;
 }
-
-.cd {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  height: auto;              /* square source, kept square */
-  will-change: transform;
-  user-select: none;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
-}
-
-/* ---------- Slide 3 ---------- */
 
 .intro {
   position: absolute;
@@ -320,26 +363,109 @@ body.landing-active {
   50%      { transform: rotate(2deg); }
 }
 
+/* ---------- Characters ---------- */
+
+.characters {
+  --char-canvas: min(86vh, 52vw);  /* size of each square character image */
+
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(32px, 6vh, 72px) clamp(20px, 5vw, 96px);
+  overflow-x: clip;  /* the drawings' empty canvas edges must not widen the page */
+  /* second background: bg1.png, tiled */
+  background-color: #b9e0ee;
+  background-image: url("images/bg1.png");
+  background-repeat: repeat;
+  background-size: var(--tile) auto;
+  background-position: center top;
+}
+
+/* ---------- Border between the backgrounds ----------
+   PageSplit.png is a vertical strip in a square canvas (the lace sits at
+   44-54% of its width). A tall, narrow box shows just that strip repeated
+   downwards; turning the box -90deg lays it across the page with the lace
+   hanging down. It straddles the seam between the two sections. */
+
+.page-split {
+  --split-size: clamp(380px, 34vw, 560px);  /* drawn size of the square image = one repeat */
+  --split-thickness: calc(var(--split-size) * 0.1);
+
+  position: relative;
+  z-index: 3;
+  height: 0;
+  overflow-x: clip;     /* the turned strip is wider than the page */
+  overflow-y: visible;
+  pointer-events: none;
+}
+
+.page-split__strip {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--split-thickness) * 0.4);  /* gold bar on the seam, lace over the blue */
+  width: var(--split-thickness);
+  height: calc(100vw + var(--split-size));
+  background-image: url("images/PageSplit.png");
+  background-repeat: repeat-y;
+  background-size: var(--split-size) auto;   /* never stretched */
+  background-position: calc(var(--split-size) * -0.4375) 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.characters__row {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(12px, 3vw, 48px);
+}
+
+.character {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.character:focus-visible {
+  outline: 3px dashed var(--intro-ink);
+  outline-offset: 8px;
+  border-radius: 24px;
+}
+
+/* The drawings sit in square canvases with lots of empty space; the negative
+   margins trim that space so the two stand close together and only the
+   figure itself reacts to the pointer. */
+.character__img {
+  display: block;
+  width: var(--char-canvas);
+  height: var(--char-canvas);  /* square source, kept square */
+  margin: calc(var(--char-canvas) * -0.05) calc(var(--char-canvas) * -0.24);
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  transform-origin: 50% 90%;
+}
+
+/* A little twitch while hovered: a few quick jitters, then a pause */
+.character:hover .character__img,
+.character:focus-visible .character__img {
+  animation: character-twitch 0.9s ease-in-out infinite;
+}
+
+@keyframes character-twitch {
+  0%, 45%, 100% { transform: translate(0, 0) rotate(0deg); }
+  6%  { transform: translate(-1px, -2px) rotate(-2.2deg); }
+  12% { transform: translate(2px, 0) rotate(1.8deg); }
+  18% { transform: translate(-1px, -1px) rotate(-1.4deg); }
+  24% { transform: translate(1px, 0) rotate(1deg); }
+  30% { transform: translate(0, -1px) rotate(-0.5deg); }
+}
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 640px) {
-  :root {
-    --speaker-width: clamp(220px, 78vw, 420px);
-    --cdplayer-width: clamp(200px, 72vw, 380px);
-  }
-
-  .typewriter {
-    top: 28%;
-  }
-
-  .hero-object--speaker {
-    top: 58%;
-  }
-
-  .intro {
-    justify-content: center;
-  }
-
   .intro__content {
     gap: clamp(10px, 3vw, 18px);
   }
@@ -355,13 +481,28 @@ body.landing-active {
   .intro__portrait {
     width: clamp(88px, 24vw, 140px);
   }
+
+  .characters {
+    justify-content: center;
+  }
+
+  .characters {
+    --char-canvas: min(84vw, 70svh);
+  }
+
+  .characters__row {
+    gap: 0;
+  }
 }
 
 /* Users who ask for less motion get still objects; transitions are shortened in JS */
 @media (prefers-reduced-motion: reduce) {
-  .bounce,
   .intro__portrait-img,
-  .typewriter::after {
+  .character:hover .character__img,
+  .character:focus-visible .character__img,
+  .landing__hint::after,
+  .lamp__img--front,
+  .altar.is-lit .altar__glow {
     animation: none;
   }
 }

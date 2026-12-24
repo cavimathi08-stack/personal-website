@@ -10,42 +10,50 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Festive&family=Gaegu:wght@300;400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 
-  <!-- Preload every landing asset so transitions never wait on the network -->
-  <link rel="preload" as="image" href="images/defaultBG2026.jpg">
-  <link rel="preload" as="image" href="images/JBLSpeaker.png">
-  <link rel="preload" as="image" href="images/defaultBG2008.png">
-  <link rel="preload" as="image" href="images/CDPlayer.png">
-  <link rel="preload" as="image" href="images/CDImage.png">
-  <link rel="preload" as="image" href="images/CaviYayImage.png">
+  <!-- Preload every landing asset so nothing flickers mid-transition -->
+  <link rel="preload" as="image" href="images/bg2.png">
+  <link rel="preload" as="image" href="images/CandleFront.png">
+  <link rel="preload" as="image" href="images/Candle.png">
+  <link rel="preload" as="image" href="images/CandleSide.png">
+  <link rel="preload" as="image" href="images/CandleLit.png">
+  <link rel="preload" as="image" href="images/bg1.png">
+  <link rel="preload" as="image" href="images/PageSplit.png">
 
   <link rel="stylesheet" href="landing.css">
   <link rel="stylesheet" href="music.css">
 </head>
 <body class="landing-active">
 
-  <main class="landing" id="landing">
+  <!-- LANDING: candlelight reveal, laid over the website itself.
+       The page starts hidden in darkness; the lamp following the pointer lights
+       a circle of it. Finding the centre candle lights it, the light floods the
+       screen, the candle floats away, and the website is simply there. -->
+  <div class="landing" id="landing" aria-label="Find the candle">
+    <div class="scene" id="scene">
+      <!-- The candle in the exact centre (unlit, then lit) -->
+      <div class="altar" id="altar" aria-hidden="true">
+        <div class="altar__glow" id="altar-glow"></div>
+        <img class="altar__img altar__img--unlit" id="candle-unlit" src="images/Candle.png" alt="" draggable="false">
+        <img class="altar__img altar__img--lit" id="candle-lit" src="images/CandleLit.png" alt="" draggable="false">
+      </div>
 
-    <!-- SLIDE 1: Travel through time -->
-    <section class="slide slide--2026 is-active" id="slide-1" aria-label="Travel through time">
-      <h1 class="typewriter" id="typewriter" data-text="Travel through time..." aria-label="Travel through time..."></h1>
+      <!-- Darkness with a soft hole of candlelight cut into it -->
+      <div class="darkness" id="darkness" aria-hidden="true"></div>
+      <div class="warmth" id="warmth" aria-hidden="true"></div>
 
-      <button class="hero-object hero-object--speaker" id="speaker" type="button" aria-label="Play the speaker to travel back in time">
-        <img class="hero-object__img bounce" src="images/JBLSpeaker.png" alt="JBL speaker" draggable="false">
-      </button>
+      <p class="landing__hint" id="landing-hint" data-text="find the candle..." aria-label="find the candle..."></p>
 
-      <!-- Dark layer that seals the screen once the speaker has swallowed it -->
-      <div class="slide__cover" id="speaker-cover" aria-hidden="true"></div>
-    </section>
+      <!-- The lamp the visitor carries -->
+      <div class="lamp" id="lamp" aria-hidden="true">
+        <img class="lamp__img lamp__img--front" id="lamp-front" src="images/CandleFront.png" alt="" draggable="false">
+        <img class="lamp__img lamp__img--side" id="lamp-side" src="images/CandleSide.png" alt="" draggable="false">
+      </div>
+    </div>
+  </div>
 
-    <!-- SLIDE 2: The 2000s -->
-    <section class="slide slide--2008" id="slide-2" aria-label="The 2000s" hidden>
-      <button class="hero-object hero-object--cdplayer" id="cdplayer" type="button" aria-label="Press play on the CD player">
-        <img class="hero-object__img bounce bounce--wobble" src="images/CDPlayer.png" alt="Portable CD player" draggable="false">
-      </button>
-    </section>
-
-    <!-- SLIDE 3: Personal introduction (expand later) -->
-    <section class="slide slide--intro" id="slide-3" aria-label="Introduction" hidden>
+  <main class="site" id="site">
+    <!-- INTRODUCTION: the first screen, waiting under the darkness -->
+    <section class="intro-section" id="intro" aria-label="Introduction">
       <div class="intro">
         <div class="intro__content">
           <h1 class="intro__name">
@@ -60,9 +68,21 @@
       </div>
     </section>
 
-    <!-- Falling CDs are injected here; sits above every slide -->
-    <div class="cd-rain" id="cd-rain" aria-hidden="true"></div>
-  </main>
+    <!-- Gold border between the two backgrounds (PageSplit.png, turned horizontal) -->
+    <div class="page-split" aria-hidden="true"><div class="page-split__strip"></div></div>
+
+    <!-- CHARACTERS: the two illustrated characters.
+         Each will link to its own page later: put the URL in data-href. -->
+    <section class="characters" id="characters" aria-label="Characters">
+      <div class="characters__row">
+        <button class="character" type="button" data-href="" aria-label="Character in a red dance outfit">
+          <img class="character__img" src="images/CaviDance.png" alt="" draggable="false">
+        </button>
+        <button class="character" type="button" data-href="" aria-label="Character with headphones and a CD player">
+          <img class="character__img" src="images/CaviMusic.png" alt="" draggable="false">
+        </button>
+      </div>
+    </section>
 
   <!-- CD COLLECTION: scroll-driven, sits underneath the title (slide 3).
        Albums are built from albums.js; the sticky stage holds the CD in place. -->
@@ -82,6 +102,7 @@
       </div>
     </div>
   </section>
+  </main>
 
   <script src="animations.js"></script>
   <script src="landing.js"></script>

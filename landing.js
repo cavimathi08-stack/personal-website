@@ -1,386 +1,331 @@
 /* =========================================================
-   Landing sequence: Slide 1 (2026) -> Slide 2 (2008) -> Slide 3 (intro)
+   Landing: candlelight reveal
+   1. Black screen. A lamp (CandleFront.png) appears bottom-left and follows
+      the pointer / finger, lighting a soft circle of the tiled background.
+   2. When that light reaches the centre candle (Candle.png), following stops,
+      the lamp turns sideways (CandleSide.png) to touch the wick, and the
+      candle catches (CandleLit.png).
+   3. The candle's light expands from the centre until the whole screen is lit,
+      revealing the website underneath. The candle then floats away and the
+      overlay is removed, leaving the website.
    ========================================================= */
 (function () {
   "use strict";
 
-  const {
-    rand,
-    wait,
-    nextFrame,
-    animate,
-    fade,
-    preloadImages,
-    typewriter,
-    onceActivated,
-  } = window.Anim;
+  const { MOTION, wait, animate, preloadImages, typewriter } = window.Anim;
 
-  const ASSETS = {
-    bg2026: "images/defaultBG2026.jpg",
-    speaker: "images/JBLSpeaker.png",
-    bg2008: "images/defaultBG2008.png",
-    cdPlayer: "images/CDPlayer.png",
-    cd: "images/CDImage.png",
-    portrait: "images/CaviYayImage.png",
+  const ASSETS = [
+    "images/bg2.png",
+    "images/CandleFront.png",
+    "images/Candle.png",
+    "images/CandleSide.png",
+    "images/CandleLit.png",
+    "images/CaviYayImage.png",
+    "images/CaviDance.png",
+    "images/CaviMusic.png",
+  ];
+
+  /* Where things are inside each image, as fractions of the image's
+     width/height (the PNGs are square canvases with transparent padding).
+     Measured from the artwork; adjust here if the artwork changes. */
+  const ART = {
+    candle: {
+      bounds: { x0: 0.423, y0: 0.2455, x1: 0.5555, y1: 0.858 }, // candle body + wick
+      wick: { x: 0.458, y: 0.258 },                              // wick tip
+    },
+    candleLitFlame: { x: 0.461, y: 0.25 },
+    lampFrontFlame: { x: 0.494, y: 0.335 },
+    lampSideFlame: { x: 0.671, y: 0.41 },
+  };
+
+  const CONFIG = {
+    // Light radius in px: scales with the smaller screen side
+    radius: (w, h) => Math.min(240, Math.max(120, Math.min(w, h) * 0.17 + 40)),
+    // The candle is "found" when the nearest part of it is this deep inside the light
+    discoverAt: 0.55,
+    // How quickly the lamp catches up with the pointer (per 60fps frame)
+    follow: 0.32,
+    // Where the lamp's flame sits relative to the pointer
+    mouseOffset: { x: 22, y: 20 },
+    touchOffset: { x: 0, y: -90 }, // above the finger, so it isn't hidden
+    expandDuration: 2800,
   };
 
   const el = {
-    slide1: document.getElementById("slide-1"),
-    slide2: document.getElementById("slide-2"),
-    slide3: document.getElementById("slide-3"),
-    typewriter: document.getElementById("typewriter"),
-    speaker: document.getElementById("speaker"),
-    speakerCover: document.getElementById("speaker-cover"),
-    cdPlayer: document.getElementById("cdplayer"),
-    cdRain: document.getElementById("cd-rain"),
+    landing: document.getElementById("landing"),
+    hint: document.getElementById("landing-hint"),
+    scene: document.getElementById("scene"),
+    darkness: document.getElementById("darkness"),
+    warmth: document.getElementById("warmth"),
+    altar: document.getElementById("altar"),
+    altarGlow: document.getElementById("altar-glow"),
+    candleUnlit: document.getElementById("candle-unlit"),
+    candleLit: document.getElementById("candle-lit"),
+    lamp: document.getElementById("lamp"),
+    lampFront: document.getElementById("lamp-front"),
+    lampSide: document.getElementById("lamp-side"),
     portrait: document.getElementById("intro-portrait"),
   };
 
+  /* ---------------------------------------------------------
+     Small helpers
+     --------------------------------------------------------- */
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+  /** rAF tween: calls onUpdate(eased 0..1, raw 0..1) for `duration` ms. */
+  function tween(duration, onUpdate, ease = easeInOut) {
+    const total = Math.max(1, duration * MOTION);
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const step = (now) => {
+        const t = clamp((now - start) / total, 0, 1);
+        onUpdate(ease(t), t);
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
   const viewport = () => ({ w: window.innerWidth, h: window.innerHeight });
 
-  /* ---------------------------------------------------------
-     Slide switching
-     --------------------------------------------------------- */
-
-  /** Put `slide` underneath the current one, ready to be revealed. */
-  function prepareSlide(slide) {
-    slide.hidden = false;
-    slide.classList.remove("is-active");
+  /** A point inside an element's box, given as fractions of its size. */
+  function pointIn(element, frac) {
+    const r = element.getBoundingClientRect();
+    return { x: r.left + r.width * frac.x, y: r.top + r.height * frac.y };
   }
 
-  /** Make `slide` the only visible slide. */
-  function activateSlide(slide, previous) {
-    slide.hidden = false;
-    slide.classList.add("is-active");
-    if (previous) {
-      previous.classList.remove("is-active");
-      previous.hidden = true;
-      previous.getAnimations({ subtree: true }).forEach((a) => a.cancel());
-    }
+  /** The candle's actual on-screen box (not its transparent canvas). */
+  function candleBox() {
+    const r = el.altar.getBoundingClientRect();
+    const b = ART.candle.bounds;
+    return {
+      left: r.left + r.width * b.x0,
+      right: r.left + r.width * b.x1,
+      top: r.top + r.height * b.y0,
+      bottom: r.top + r.height * b.y1,
+    };
+  }
+
+  /** Distance from a point to the nearest edge of a box (0 if inside). */
+  function distanceToBox(p, box) {
+    const dx = Math.max(box.left - p.x, 0, p.x - box.right);
+    const dy = Math.max(box.top - p.y, 0, p.y - box.bottom);
+    return Math.hypot(dx, dy);
   }
 
   /* ---------------------------------------------------------
-     Slide 1 -> 2: the speaker swallows the screen
+     State
      --------------------------------------------------------- */
 
-  async function speakerTransition() {
-    const speaker = el.speaker;
-    speaker.classList.add("is-engaged");
+  const state = {
+    phase: "exploring", // exploring -> lighting -> revealed
+    radius: 0,          // base light radius
+    intro: 0,           // 0..1 fade-in of the light on load
+    target: { x: 0, y: 0 }, // where the lamp flame wants to be
+    flame: { x: 0, y: 0 },  // where the lamp flame is
+    light: { x: 0, y: 0, r: 0 }, // what is drawn
+    flicker: true,
+  };
 
+  /* ---------------------------------------------------------
+     Drawing
+     --------------------------------------------------------- */
+
+  function setLight(x, y, r) {
+    state.light.x = x;
+    state.light.y = y;
+    state.light.r = r;
+    // The warm tint stays a glow around the flame rather than washing the whole screen
     const { w, h } = viewport();
-    const rect = speaker.getBoundingClientRect();
+    const warmR = Math.min(r, Math.max(w, h) * 0.75);
+    for (const [layer, radius] of [[el.darkness, r], [el.warmth, warmR]]) {
+      layer.style.setProperty("--lx", `${x.toFixed(1)}px`);
+      layer.style.setProperty("--ly", `${y.toFixed(1)}px`);
+      layer.style.setProperty("--lr", `${Math.max(0, radius).toFixed(1)}px`);
+    }
+  }
 
-    // Move the speaker's centre to the screen's centre while it grows
-    const dx = w / 2 - (rect.left + rect.width / 2);
-    const dy = h / 2 - (rect.top + rect.height / 2);
+  /** Place the lamp so that the given point of its image lands on (x, y). */
+  function placeLamp(x, y, frac, rotate = 0) {
+    const size = el.lamp.offsetWidth;
+    const left = x - size * frac.x;
+    const top = y - size * frac.y;
+    el.lamp.style.transformOrigin = `${frac.x * 100}% ${frac.y * 100}%`;
+    el.lamp.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) rotate(${rotate.toFixed(2)}deg)`;
+  }
 
-    // The speaker body is roughly 40% of the image's width tall, so its
-    // inscribed circle has a radius of ~0.2 * width. Scale until that
-    // circle is bigger than the screen's half-diagonal (it is spinning).
-    const halfDiagonal = Math.hypot(w, h) / 2;
-    const scale = (halfDiagonal / (rect.width * 0.2)) * 1.25;
+  /** Candle flames never burn perfectly still. */
+  function flicker(time) {
+    if (!state.flicker || MOTION < 1) return 1;
+    const t = time / 1000;
+    return 1 + 0.022 * Math.sin(t * 7.3) + 0.014 * Math.sin(t * 13.7 + 1.3) + 0.008 * Math.sin(t * 23.1 + 0.4);
+  }
 
-    const base = "translate(-50%, -50%)";
-    const duration = 2200;
+  /** How far to shift the candle's canvas so the candle body is centred. */
+  function altarOffset() {
+    const b = ART.candle.bounds;
+    return {
+      x: `${(-(b.x0 + b.x1) / 2 * 100).toFixed(2)}%`,
+      y: `${(-(b.y0 + b.y1) / 2 * 100).toFixed(2)}%`,
+    };
+  }
 
-    // Spin + grow, both accelerating (ease-in), so it "pulls you in"
-    const grow = animate(
-      speaker,
-      [
-        { transform: `${base} translate(0px, 0px) rotate(0deg) scale(1)` },
-        {
-          transform: `${base} translate(${dx}px, ${dy}px) rotate(1080deg) scale(${scale})`,
-        },
-      ],
-      { duration, easing: "cubic-bezier(0.55, 0, 0.9, 0.3)" },
-    );
-
-    // Seal any remaining gaps with the speaker's own near-black during the last stretch
-    const seal = animate(
-      el.speakerCover,
-      [
-        { opacity: 0, offset: 0 },
-        { opacity: 0, offset: 0.7 },
-        { opacity: 1, offset: 1 },
-      ],
-      { duration, easing: "linear" },
-    );
-
-    // Slide 2 waits underneath, slightly zoomed so it can settle into place
-    prepareSlide(el.slide2);
-    el.slide2.style.transform = "scale(1.12)";
-
-    await Promise.all([grow, seal]);
-
-    // Dark -> 2008: fade slide 1 out while slide 2 eases back to normal size
-    await Promise.all([
-      fade(el.slide1, 1, 0, { duration: 900, easing: "ease-in-out" }),
-      animate(
-        el.slide2,
-        [{ transform: "scale(1.12)" }, { transform: "scale(1)" }],
-        {
-          duration: 1300,
-          easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        },
-      ),
-    ]);
-
-    el.slide2.style.transform = "";
-    activateSlide(el.slide2, el.slide1);
+  /** Centre the candle body itself (not its padded canvas) in the screen. */
+  function layoutAltar() {
+    el.altar.style.setProperty("--altar-dx", altarOffset().x);
+    el.altar.style.setProperty("--altar-dy", altarOffset().y);
+    el.altarGlow.style.left = `${ART.candleLitFlame.x * 100}%`;
+    el.altarGlow.style.top = `${ART.candleLitFlame.y * 100}%`;
   }
 
   /* ---------------------------------------------------------
-     Slide 2 -> 3: CD cascade
+     Exploring: the lamp follows the pointer
      --------------------------------------------------------- */
 
-  /** Create one falling CD image. */
-  function createCd(size) {
-    const img = document.createElement("img");
-    img.className = "cd";
-    img.src = ASSETS.cd;
-    img.alt = "";
-    img.draggable = false;
-    img.style.width = `${size}px`;
-    el.cdRain.appendChild(img);
-    return img;
-  }
+  let lastTime = performance.now();
 
-  /**
-   * Build the list of CDs that will come to rest on screen.
-   * They sit on a tight grid (with jitter) so overlapping discs leave no gaps,
-   * ordered roughly bottom row first so the pile rises up the screen.
-   */
-  function planCdPile(w, h) {
-    const baseSize = Math.min(240, Math.max(90, Math.max(w, h) / 7.5));
-    const step = baseSize * 0.42;
-    const cols = Math.ceil(w / step) + 1;
-    const rows = Math.ceil(h / step) + 1;
-    const pile = [];
+  function exploreFrame(now) {
+    if (state.phase !== "exploring") return;
+    const dt = Math.min(64, now - lastTime);
+    lastTime = now;
 
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const size = baseSize * rand(0.9, 1.2);
-        pile.push({
-          size,
-          x: c * step + rand(-step * 0.35, step * 0.35) - size / 2,
-          y: r * step + rand(-step * 0.35, step * 0.35) - size / 2,
-          order: rows - r + rand(0, 3), // bottom first, loosely
-        });
-      }
+    // Frame-rate independent smoothing: quick, but not jumpy
+    const k = 1 - Math.pow(1 - CONFIG.follow, dt / 16.7);
+    state.flame.x = lerp(state.flame.x, state.target.x, k);
+    state.flame.y = lerp(state.flame.y, state.target.y, k);
+
+    placeLamp(state.flame.x, state.flame.y, ART.lampFrontFlame);
+    const r = state.radius * state.intro * flicker(now);
+    setLight(state.flame.x, state.flame.y, r);
+
+    // Found the candle?
+    if (state.intro > 0.9 && distanceToBox(state.flame, candleBox()) < state.radius * CONFIG.discoverAt) {
+      lightTheCandle();
+      return;
     }
-    return pile.sort((a, b) => a.order - b.order);
+    requestAnimationFrame(exploreFrame);
   }
 
-  /** CDs that drop straight through at the start, so it reads as a cascade. */
-  function planCdShower(w, h, count) {
-    const baseSize = Math.min(220, Math.max(80, Math.max(w, h) / 8));
-    return Array.from({ length: count }, (_, i) => {
-      const size = baseSize * rand(0.8, 1.15);
-      return {
-        size,
-        x: rand(-size * 0.3, w - size * 0.7),
-        startY: -size - rand(0, h * 0.2),
-        endY: h + rand(0, h * 0.15),
-        delay: (i / count) * 1100 + rand(0, 150),
-        duration: rand(900, 1400),
-        spin: rand(-540, 540),
+  function onPointer(event) {
+    if (state.phase !== "exploring") return;
+    const offset = event.pointerType === "touch" ? CONFIG.touchOffset : CONFIG.mouseOffset;
+    state.target.x = event.clientX + offset.x;
+    state.target.y = event.clientY + offset.y;
+  }
+
+  /* ---------------------------------------------------------
+     Lighting the candle, then flooding the room with light
+     --------------------------------------------------------- */
+
+  async function lightTheCandle() {
+    if (state.phase !== "exploring") return; // only ever once
+    state.phase = "lighting";
+
+    // The hint has done its job
+    animate(el.hint, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "ease-out" });
+
+    const size = el.lamp.offsetWidth;
+    const wick = pointIn(el.altar, ART.candle.wick);
+    const startFlame = { ...state.flame };
+    // The side-on lamp's flame meets the wick
+    const endFlame = { x: wick.x - size * 0.01, y: wick.y + size * 0.03 };
+    const r0 = state.radius;
+
+    // 1) Glide to the candle while turning sideways (front -> side image)
+    const turn = tween(900, (e, t) => {
+      const fx = lerp(startFlame.x, endFlame.x, e);
+      const fy = lerp(startFlame.y, endFlame.y, e);
+      // Track a flame point that slides from the front image's flame to the
+      // side image's flame in step with the crossfade below (200-700ms)
+      const c = clamp((t * 900 - 200) / 500, 0, 1);
+      const frac = {
+        x: lerp(ART.lampFrontFlame.x, ART.lampSideFlame.x, c),
+        y: lerp(ART.lampFrontFlame.y, ART.lampSideFlame.y, c),
       };
+      // a small tilt while it turns, settling level against the wick
+      placeLamp(fx, fy, frac, -12 * Math.sin(Math.PI * c));
+      setLight(fx, fy, r0 * flicker(performance.now()));
     });
-  }
+    animate(el.lampFront, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 200, easing: "ease-in-out" });
+    animate(el.lampSide, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 200, easing: "ease-in-out" });
+    await turn;
 
-  async function cdTransition() {
-    el.cdPlayer.classList.add("is-engaged");
-    // A small "press" on the CD player before the rain starts
+    // 2) A beat with the flame on the wick, then the candle catches
+    await wait(280);
+    const flame = pointIn(el.altar, ART.candleLitFlame);
+    animate(el.candleLit, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+    animate(el.candleUnlit, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-out" });
     animate(
-      el.cdPlayer,
+      el.altarGlow,
       [
-        { transform: "translate(-50%, -50%) scale(1)" },
-        { transform: "translate(-50%, -50%) scale(0.94)" },
-        { transform: "translate(-50%, -50%) scale(1)" },
+        { opacity: 0, transform: "translate(-50%, -50%) scale(0.2)" },
+        { opacity: 1, transform: "translate(-50%, -50%) scale(1.15)", offset: 0.6 },
+        { opacity: 1, transform: "translate(-50%, -50%) scale(1)" },
       ],
-      { duration: 280, easing: "ease-out", fill: "none" },
-    );
+      { duration: 900, easing: "ease-out" }
+    ).then((anim) => {
+      // Hand over to the CSS "breathing" glow
+      el.altarGlow.style.opacity = "1";
+      anim.cancel();
+      el.altar.classList.add("is-lit");
+    });
 
+    // The light moves to the new flame and settles into a small warm circle
+    const from = { ...state.light };
+    const small = r0 * 0.85;
+    await tween(600, (e) => {
+      setLight(lerp(from.x, flame.x, e), lerp(from.y, flame.y, e), lerp(from.r, small, e));
+    }, easeOut);
+
+    // 3) The lamp is no longer needed
+    animate(el.lamp, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-in" });
+
+    // 4) The light bursts outward until the whole screen is lit.
+    //    The gradient is fully clear inside ~30% of its radius, so expand
+    //    until the farthest corner is well inside that.
+    await wait(200);
     const { w, h } = viewport();
-    const falling = [];
+    const farthest = Math.hypot(Math.max(flame.x, w - flame.x), Math.max(flame.y, h - flame.y));
+    const rMax = farthest / 0.3;
+    state.flicker = false;
+    // Accelerating curve: a slow swell around the candle, then a rush outward.
+    // The dark edge passes the corners a little after halfway; the rest of the
+    // time clears the last soft shadow, so nothing pops at the end.
+    await tween(CONFIG.expandDuration, (e) => {
+      setLight(flame.x, flame.y, lerp(small, rMax, e));
+    }, (t) => Math.pow(t, 2.3));
 
-    // 1) Early shower: a few CDs fall all the way through
-    planCdShower(w, h, 16).forEach((cd) => {
-      const img = createCd(cd.size);
-      const rot = rand(0, 360);
-      falling.push(
-        animate(
-          img,
-          [
-            {
-              transform: `translate(${cd.x}px, ${cd.startY}px) rotate(${rot}deg)`,
-            },
-            {
-              transform: `translate(${cd.x}px, ${cd.endY}px) rotate(${rot + cd.spin}deg)`,
-            },
-          ],
-          {
-            duration: cd.duration,
-            delay: cd.delay,
-            easing: "cubic-bezier(0.4, 0, 0.8, 0.6)",
-            fill: "both",
-          },
-        ).then(() => img.remove()),
-      );
-    });
+    // 5) Fully revealed: drop the darkness
+    state.phase = "revealed";
+    el.landing.classList.add("is-revealed");
 
-    // 2) The pile: more and more CDs land until the screen is covered
-    const pile = planCdPile(w, h);
-    const spawnWindow = 2600; // ms over which the pile is spawned
-    const resting = [];
-
-    pile.forEach((cd, i) => {
-      const img = createCd(cd.size);
-      const startY = -cd.size - rand(0, h * 0.25);
-      const fallDistance = cd.y - startY;
-      const startRot = rand(-180, 180);
-      const endRot = startRot + rand(-300, 300) * (fallDistance / h);
-      // (i / n) ^ 0.6: spawn times bunch up later, so the rate keeps increasing
-      const delay = 300 + spawnWindow * Math.pow(i / pile.length, 0.6);
-      const duration = 500 + (fallDistance / h) * rand(450, 750);
-
-      falling.push(
-        animate(
-          img,
-          [
-            {
-              transform: `translate(${cd.x}px, ${startY}px) rotate(${startRot}deg)`,
-              offset: 0,
-            },
-            // tiny landing bounce
-            {
-              transform: `translate(${cd.x}px, ${cd.y + cd.size * 0.04}px) rotate(${endRot}deg)`,
-              offset: 0.86,
-            },
-            {
-              transform: `translate(${cd.x}px, ${cd.y}px) rotate(${endRot}deg)`,
-              offset: 1,
-            },
-          ],
-          {
-            duration,
-            delay,
-            easing: "cubic-bezier(0.45, 0, 0.8, 0.9)",
-            fill: "both",
-          },
-        ),
-      );
-      resting.push({ img, ...cd, rot: endRot });
-    });
-
-    await Promise.all(falling);
-    await wait(250);
-
-    // 3) Screen is covered: swap slide 2 for slide 3 behind the CDs
-    activateSlide(el.slide3, el.slide2);
-    await nextFrame();
-
-    // 4) The pile collapses off the bottom of the screen, revealing slide 3
-    await Promise.all(
-      resting.map((cd) => {
-        const lowness = Math.min(1, Math.max(0, cd.y / h)); // 1 = bottom of screen
-        const delay = (1 - lowness) * 450 + rand(0, 300);
-        const drop = h - cd.y + cd.size + rand(0, h * 0.2);
-        return animate(
-          cd.img,
-          [
-            {
-              transform: `translate(${cd.x}px, ${cd.y}px) rotate(${cd.rot}deg)`,
-            },
-            {
-              transform: `translate(${cd.x + rand(-40, 40)}px, ${cd.y + drop}px) rotate(${cd.rot + rand(-240, 240)}deg)`,
-            },
-          ],
-          {
-            duration: rand(750, 1100),
-            delay,
-            easing: "cubic-bezier(0.5, 0, 0.9, 0.5)",
-          },
-        );
-      }),
-    );
-
-    el.cdRain.replaceChildren();
+    // 6) The candle floats up and off the screen, then the overlay goes
+    await wait(500);
+    await floatCandleAway();
+    el.landing.classList.add("is-done");
+    unlockPage();
   }
 
-  async function cartwheelPortrait() {
-    const portrait = el.portrait;
-    const { w } = viewport();
-    const rect = portrait.getBoundingClientRect();
-    const leftExit = -rect.right - 24;
-    const rightEntry = w - rect.left + 24;
-    const outDuration = 1500;
-    const pauseDuration = 200;
-    const teleportDuration = 1;
-    const fadeDuration = 1;
-    const duration =
-      outDuration * 2 + pauseDuration * 2 + teleportDuration + fadeDuration;
-    const outEnd = outDuration / duration;
-    const fadeEnd = (outDuration + fadeDuration) / duration;
-    const teleportStart =
-      (outDuration + fadeDuration + pauseDuration) / duration;
-    const teleportEnd =
-      (outDuration + fadeDuration + pauseDuration + teleportDuration) /
-      duration;
-    const returnStart =
-      (outDuration +
-        fadeDuration +
-        pauseDuration +
-        teleportDuration +
-        pauseDuration) /
-      duration;
-
-    portrait.classList.add("is-cartwheeling");
-    try {
-      await animate(
-        portrait,
-        [
-          {
-            transform: "translateX(0px) rotate(0deg)",
-            opacity: 1,
-            offset: 0,
-          },
-          {
-            transform: `translateX(${leftExit}px) rotate(-720deg)`,
-            opacity: 1,
-            offset: outEnd,
-          },
-          {
-            transform: `translateX(${leftExit}px) rotate(-720deg)`,
-            opacity: 0,
-            offset: fadeEnd,
-          },
-          {
-            transform: `translateX(${leftExit}px) rotate(-720deg)`,
-            opacity: 0,
-            offset: teleportStart,
-          },
-          {
-            transform: `translateX(${rightEntry}px) rotate(-720deg)`,
-            opacity: 0,
-            offset: teleportEnd,
-          },
-          {
-            transform: `translateX(${rightEntry}px) rotate(-720deg)`,
-            opacity: 1,
-            offset: returnStart,
-          },
-          {
-            transform: "translateX(0px) rotate(-1440deg)",
-            opacity: 1,
-            offset: 1,
-          },
-        ],
-        { duration, easing: "linear" },
-      );
-    } finally {
-      portrait.classList.remove("is-cartwheeling");
-    }
+  /** Drift the lit candle up and out of view with a gentle sway. */
+  function floatCandleAway() {
+    const off = altarOffset();
+    const base = `translate(${off.x}, ${off.y})`;
+    const rise = el.altar.getBoundingClientRect().bottom + 40; // clear the top edge
+    return animate(
+      el.altar,
+      [
+        { transform: `${base} translateY(0px) rotate(0deg)`, opacity: 1 },
+        { transform: `${base} translateY(${(-rise * 0.12).toFixed(0)}px) rotate(-3deg)`, opacity: 1, offset: 0.25 },
+        { transform: `${base} translateY(${(-rise * 0.5).toFixed(0)}px) rotate(3deg)`, opacity: 1, offset: 0.6 },
+        { transform: `${base} translateY(${(-rise).toFixed(0)}px) rotate(-2deg)`, opacity: 0.85 },
+      ],
+      { duration: 1800, easing: "cubic-bezier(0.45, 0, 0.7, 1)" }
+    );
   }
 
   /* ---------------------------------------------------------
@@ -394,31 +339,83 @@
   }
 
   /* ---------------------------------------------------------
+     Intro portrait cartwheel (unchanged)
+     --------------------------------------------------------- */
+
+  async function cartwheelPortrait() {
+    const portrait = el.portrait;
+    const { w } = viewport();
+    const rect = portrait.getBoundingClientRect();
+    const leftExit = -rect.right - 24;
+    const rightEntry = w - rect.left + 24;
+    const outDuration = 1500;
+    const pauseDuration = 200;
+    const teleportDuration = 1;
+    const fadeDuration = 1;
+    const duration = outDuration * 2 + pauseDuration * 2 + teleportDuration + fadeDuration;
+    const outEnd = outDuration / duration;
+    const fadeEnd = (outDuration + fadeDuration) / duration;
+    const teleportStart = (outDuration + fadeDuration + pauseDuration) / duration;
+    const teleportEnd = (outDuration + fadeDuration + pauseDuration + teleportDuration) / duration;
+    const returnStart = (outDuration + fadeDuration + pauseDuration + teleportDuration + pauseDuration) / duration;
+
+    portrait.classList.add("is-cartwheeling");
+    try {
+      await animate(
+        portrait,
+        [
+          { transform: "translateX(0px) rotate(0deg)", opacity: 1, offset: 0 },
+          { transform: `translateX(${leftExit}px) rotate(-720deg)`, opacity: 1, offset: outEnd },
+          { transform: `translateX(${leftExit}px) rotate(-720deg)`, opacity: 0, offset: fadeEnd },
+          { transform: `translateX(${leftExit}px) rotate(-720deg)`, opacity: 0, offset: teleportStart },
+          { transform: `translateX(${rightEntry}px) rotate(-720deg)`, opacity: 0, offset: teleportEnd },
+          { transform: `translateX(${rightEntry}px) rotate(-720deg)`, opacity: 1, offset: returnStart },
+          { transform: "translateX(0px) rotate(-1440deg)", opacity: 1, offset: 1 },
+        ],
+        { duration, easing: "linear" }
+      );
+    } finally {
+      portrait.classList.remove("is-cartwheeling");
+    }
+  }
+
+  /* ---------------------------------------------------------
      Boot
      --------------------------------------------------------- */
 
   function init() {
-    // Decode every landing image up front so nothing flickers mid-transition
-    const ready = preloadImages(Object.values(ASSETS));
+    layoutAltar();
 
-    // Start typing as soon as the first slide is ready (never wait more than 1.2s)
-    Promise.race([ready, wait(1200)]).then(() =>
-      typewriter(el.typewriter, el.typewriter.dataset.text, {
-        speed: 70,
-        startDelay: 300,
-      }),
-    );
+    const { w, h } = viewport();
+    state.radius = CONFIG.radius(w, h);
 
-    onceActivated(el.speaker, async () => {
-      await ready;
-      await speakerTransition();
-      el.cdPlayer.focus({ preventScroll: true });
+    // The lamp starts in the bottom-left corner
+    const start = { x: Math.max(70, w * 0.1), y: h * 0.86 };
+    state.target = { ...start };
+    state.flame = { ...start };
+    placeLamp(start.x, start.y, ART.lampFrontFlame);
+    setLight(start.x, start.y, 0);
+
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("resize", () => {
+      const v = viewport();
+      state.radius = CONFIG.radius(v.w, v.h);
+      if (state.phase === "revealed") return;
+      state.target.x = clamp(state.target.x, 0, v.w);
+      state.target.y = clamp(state.target.y, 0, v.h);
     });
 
-    onceActivated(el.cdPlayer, async () => {
-      await ready;
-      await cdTransition();
-      unlockPage();
+    // Wait (briefly) for the artwork, then let the lamp's light fade in
+    const ready = preloadImages(ASSETS);
+    Promise.race([ready, wait(1500)]).then(async () => {
+      await wait(500);
+      animate(el.lamp, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
+      lastTime = performance.now();
+      requestAnimationFrame(exploreFrame);
+      // "find the candle..." types out in the top-left corner
+      typewriter(el.hint, el.hint.dataset.text, { speed: 85, startDelay: 600 });
+      await tween(1400, (e) => { state.intro = e; }, easeOut);
     });
 
     let portraitAnimating = false;
