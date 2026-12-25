@@ -23,6 +23,7 @@
     "images/CaviYayImage.png",
     "images/CaviDance.png",
     "images/CaviMusic.png",
+    "images/CaviTravel.png",
   ];
 
   /* Where things are inside each image, as fractions of the image's

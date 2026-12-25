@@ -152,7 +152,7 @@ body.landing-active {
   margin: 0;
   max-width: 90vw;
   color: var(--hint-color);
-  font-family: "Philosopher", sans-serif;
+  font-family: "Google Sans", sans-serif;
   font-weight: 400;
   font-size: clamp(1.2rem, 2.4vw, 2rem);
   letter-spacing: 0.14em;
@@ -375,6 +375,7 @@ body.landing-active {
   min-height: 100svh;
   display: flex;
   align-items: center;
+  justify-content: center;
   padding: clamp(32px, 6vh, 72px) clamp(20px, 5vw, 96px);
   overflow-x: clip;  /* the drawings' empty canvas edges must not widen the page */
   /* second background: bg1.png, tiled */
@@ -439,18 +440,52 @@ body.landing-active {
   border-radius: 24px;
 }
 
-/* The drawings sit in square canvases with lots of empty space; the negative
-   margins trim that space so the two stand close together and only the
-   figure itself reacts to the pointer. */
+/* The drawings sit in 1545x2000 canvases with empty space around each
+   figure. All three are drawn at the same scale (so their sizes stay true
+   to each other); negative margins trim each one's empty space, measured
+   per drawing, so they stand close together, feet on one line, and only the
+   figure itself reacts to the pointer. Trims are fractions of --char-canvas. */
 .character__img {
+  --trim-l: 0.1;
+  --trim-r: 0.1;
+  --trim-t: 0.03;
+  --trim-b: 0.03;
   display: block;
-  width: var(--char-canvas);
-  height: var(--char-canvas);  /* square source, kept square */
-  margin: calc(var(--char-canvas) * -0.05) calc(var(--char-canvas) * -0.24);
+  width: calc(var(--char-canvas) * 0.716);   /* 1545 wide ... */
+  height: calc(var(--char-canvas) * 0.927);  /* ... by 2000 tall, never stretched */
+  margin:
+    calc(var(--char-canvas) * var(--trim-t) * -1)
+    calc(var(--char-canvas) * var(--trim-r) * -1)
+    calc(var(--char-canvas) * var(--trim-b) * -1)
+    calc(var(--char-canvas) * var(--trim-l) * -1);
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
   transform-origin: 50% 90%;
+}
+
+/* figure at x334-1313, y172-1933 */
+.character--dance .character__img {
+  --trim-l: 0.135;
+  --trim-r: 0.088;
+  --trim-t: 0.06;
+  --trim-b: 0.031;
+}
+
+/* figure at x421-1396, y95-1905 */
+.character--music .character__img {
+  --trim-l: 0.175;
+  --trim-r: 0.049;
+  --trim-t: 0.024;
+  --trim-b: 0.044;
+}
+
+/* figure at x262-1251, y63-1897 */
+.character--travel .character__img {
+  --trim-l: 0.101;
+  --trim-r: 0.116;
+  --trim-t: 0.01;
+  --trim-b: 0.048;
 }
 
 /* A little twitch while hovered: a few quick jitters, then a pause */
@@ -466,6 +501,99 @@ body.landing-active {
   18% { transform: translate(-1px, -1px) rotate(-1.4deg); }
   24% { transform: translate(1px, 0) rotate(1deg); }
   30% { transform: translate(0, -1px) rotate(-0.5deg); }
+}
+
+/* ---------- ID section ---------- */
+
+.id-section {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(56px, 10vh, 120px) clamp(20px, 5vw, 96px);
+  /* back to bg2, like the name screen (inherited from .site) */
+}
+
+.id-section__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 5vw, 80px);
+  width: 100%;
+  max-width: 1200px;
+}
+
+/* ID.png is a 1545x2000 canvas drawn sideways; the card is turned -90deg so
+   it reads normally. The box keeps the turned canvas's 2000:1545 shape. */
+.idcard {
+  position: relative;
+  flex: 0 1 min(54vw, 640px);
+  aspect-ratio: 2000 / 1545;
+  margin: 0;
+  filter: drop-shadow(0 10px 14px rgba(60, 20, 40, 0.28));
+  transform: rotate(-3deg);
+}
+
+.idcard__art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 77.25%;        /* 1545 / 2000 of the box width */
+  height: 129.45%;      /* 2000 / 1545 of the box height */
+  transform: translate(-50%, -50%) rotate(-90deg);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The drawn photo window (measured on ID.png, after turning) */
+.idcard__photo {
+  position: absolute;
+  left: 18.4%;
+  top: 23%;
+  width: 25.2%;
+  height: 58.2%;
+  object-fit: cover;
+  border-radius: 3px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Until PhotoID.png is added the drawn window shows through */
+.idcard__photo.is-missing {
+  visibility: hidden;
+}
+
+.id-section__text {
+  flex: 1 1 320px;
+  max-width: 480px;
+  min-height: 12em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--intro-ink);
+  font-size: clamp(1rem, 1.6vw, 1.3rem);
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+}
+
+.id-section__placeholder {
+  margin: 0;
+  padding: 1.2em 1.6em;
+  border: 2px dashed currentColor;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- Small screens ---------- */
@@ -497,6 +625,26 @@ body.landing-active {
 
   .characters__row {
     gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .characters {
+    --char-canvas: min(84vw, 46svh);
+  }
+
+  .id-section__row {
+    flex-direction: column;
+  }
+
+  .idcard {
+    flex: none;
+    width: min(92vw, 480px);
+  }
+
+  .id-section__text {
+    flex: none;
+    width: 100%;
   }
 }
 

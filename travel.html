@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Travels · Changavi Mathialagan</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+
+  <link rel="preload" as="image" href="images/bg2.png">
+  <link rel="preload" as="image" href="images/passport.png">
+  <link rel="preload" as="image" href="images/passportPages.png">
+  <link rel="preload" as="image" href="images/Header.png">
+
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="travel.css">
+</head>
+<body class="travel-page">
+
+  <main class="travel">
+    <h1 class="visually-hidden">My passport</h1>
+
+    <!-- PASSPORT: built by travel.js from passport.png (covers) and
+         passportPages.png (pages). Page contents go in travel.js. -->
+    <section class="passport" id="passport" aria-label="My passport" aria-roledescription="book">
+      <div class="passport__stage">
+        <div class="passport__shadow" aria-hidden="true"></div>
+        <div class="passport__book" tabindex="0" aria-label="Passport. Click, or use the arrow keys, to turn the pages."></div>
+      </div>
+
+      <div class="passport__controls">
+        <button class="passport__btn" type="button" data-turn="-1" aria-label="Previous page">&larr;</button>
+        <p class="passport__status" aria-live="polite">Cover</p>
+        <button class="passport__btn" type="button" data-turn="1" aria-label="Next page">&rarr;</button>
+      </div>
+      <p class="passport__hint">Click the passport to flip through it</p>
+    </section>
+  </main>
+
+  <script src="site.js"></script>
+  <script src="travel.js"></script>
+</body>
+</html>

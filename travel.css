@@ -1,0 +1,324 @@
+/* =========================================================
+   "My travels" page (travel.html): the passport on a table
+   ========================================================= */
+
+:root {
+  --tile: clamp(420px, 42vmax, 820px);
+  --ink: #2f6f9f;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+/* bg2 is the "table" the passport lies on */
+body.travel-page {
+  background-color: #f3c9d6;
+  background-image: url("images/bg2.png");
+  background-repeat: repeat;
+  background-size: var(--tile) auto;
+  background-position: center top;
+  overflow-x: clip;
+}
+
+.travel {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(40px, 8vh, 96px) 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Passport ---------- */
+
+.passport {
+  /* page size: width, and height from the covers' 840:1139 shape */
+  --pw: min(40vw, 52vh, 360px);
+  --pw: min(40vw, 52svh, 360px);
+  --ph: calc(var(--pw) * 1.356);
+  --turn-time: 0.9s;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 3vh, 32px);
+}
+
+.passport__stage {
+  position: relative;
+  width: calc(var(--pw) * 2);
+  height: var(--ph);
+  perspective: 2400px;
+}
+
+.passport__book {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s ease;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.passport__book:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 12px;
+}
+
+/* Closed: the visible cover sits in the middle */
+.passport[data-state="closed-front"] .passport__book {
+  transform: translateX(calc(var(--pw) * -0.5));
+}
+
+.passport[data-state="closed-back"] .passport__book {
+  transform: translateX(calc(var(--pw) * 0.5));
+}
+
+/* Shadow on the table, under whatever part of the book is showing */
+.passport__shadow {
+  position: absolute;
+  top: 2%;
+  bottom: 2%;
+  left: 3%;
+  right: 3%;
+  border-radius: 6px;
+  box-shadow:
+    0 4px 6px rgba(70, 20, 40, 0.28),
+    0 22px 38px rgba(70, 20, 40, 0.32);
+  transition: left 0.6s ease, right 0.6s ease;
+}
+
+.passport[data-state="closed-front"] .passport__shadow {
+  left: calc(25% + 1.5%);
+  right: calc(25% + 1.5%);
+}
+
+.passport[data-state="closed-back"] .passport__shadow {
+  left: calc(25% + 1.5%);
+  right: calc(25% + 1.5%);
+}
+
+/* ---------- Leaves ---------- */
+
+.leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--pw);
+  height: var(--ph);
+  transform-origin: 0 50%;          /* turns on the spine */
+  transform-style: preserve-3d;
+  transition: transform var(--turn-time) cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.face--verso {
+  transform: rotateY(180deg);
+}
+
+.face__img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Covers: passport.png holds both covers drawn sideways (front at
+   x221-1360 y145-985, back at x252-1391 y1032-1872 of 1545x2000).
+   .face__turn is that region at its drawn shape, turned -90deg to stand up. */
+.face__turn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ph);
+  height: var(--pw);
+  overflow: hidden;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.face--cover .face__img {
+  width: 135.65%;              /* 1545 / 1139 */
+  height: auto;
+}
+
+.face--front .face__img {
+  left: -19.4%;                /* -221 / 1139 */
+  top: -17.26%;                /* -145 / 840 */
+}
+
+.face--back .face__img {
+  left: -22.12%;               /* -252 / 1139 */
+  top: -122.86%;               /* -1032 / 840 */
+}
+
+/* Pages: passportPages.png (page at x190-1459 y119-1870 of 1545x2000),
+   fitted to the page height and centred */
+.face--page .face__img {
+  height: 114.22%;             /* 2000 / 1751 */
+  width: auto;
+  top: -6.8%;                  /* -119 / 1751 */
+  left: -13.85%;
+  /* pages a touch smaller than the covers, like a real passport */
+  transform: scale(0.95);
+}
+
+.face--right .face__img {
+  transform-origin: 13.85% 50%;   /* the spine side */
+}
+
+.face--left .face__img {
+  transform-origin: calc(13.85% + 98.27%) 50%;
+}
+
+/* A little shade along the spine so the open pages curve into the middle */
+.face--page::after {
+  content: "";
+  position: absolute;
+  top: 3%;
+  bottom: 3%;
+  width: 14%;
+  pointer-events: none;
+}
+
+.face--right::after {
+  left: 0;
+  background: linear-gradient(90deg, rgba(20, 50, 90, 0.22), rgba(20, 50, 90, 0));
+}
+
+.face--left::after {
+  right: 0;
+  background: linear-gradient(270deg, rgba(20, 50, 90, 0.22), rgba(20, 50, 90, 0));
+}
+
+/* Room for stamps and photos later (see PAGES in travel.js) */
+.face__content {
+  position: absolute;
+  inset: 9% 10% 12%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6%;
+}
+
+.face__content img {
+  max-width: 100%;
+}
+
+.face__number {
+  position: absolute;
+  bottom: 5%;
+  font-size: calc(var(--pw) * 0.045);
+  letter-spacing: 0.1em;
+  color: rgba(20, 60, 100, 0.55);
+}
+
+.face--right .face__number {
+  right: 9%;
+}
+
+.face--left .face__number {
+  left: 9%;
+}
+
+/* While a leaf turns it casts a soft shadow on the page below */
+.leaf.is-turning .face {
+  filter: drop-shadow(0 6px 10px rgba(40, 20, 40, 0.25));
+}
+
+/* ---------- Controls ---------- */
+
+.passport__controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 12px rgba(70, 20, 40, 0.25);
+}
+
+.passport__btn {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-size: 1.2rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.passport__btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.passport__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.passport__btn:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+.passport__status {
+  min-width: 9em;
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.passport__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(60, 10, 30, 0.7);
+}
+
+@media (max-width: 640px) {
+  .passport {
+    --pw: min(45vw, 52svh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf,
+  .passport__book,
+  .passport__shadow {
+    transition-duration: 0.01ms;
+  }
+}

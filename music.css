@@ -29,40 +29,6 @@ body.music-page {
   overflow-x: clip;
 }
 
-/* ---------- Back link ----------
-   Fixed in the corner so it stays reachable while the CDs are pinned. */
-
-.back-link {
-  position: fixed;
-  top: clamp(12px, 2.5vh, 24px);
-  left: clamp(12px, 2.5vw, 28px);
-  z-index: 20;
-  padding: 0.7em 1em 0.6em;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 2px 10px rgba(20, 40, 80, 0.15);
-  color: var(--page-ink);
-  font-family: "Philosopher", sans-serif;
-  font-weight: 700;
-  font-size: clamp(0.8rem, 1.2vw, 0.95rem);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-decoration: none;
-  -webkit-backdrop-filter: blur(4px);
-          backdrop-filter: blur(4px);
-  transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.back-link:hover {
-  background: rgba(255, 255, 255, 0.95);
-  transform: translateX(-2px);
-}
-
-.back-link:focus-visible {
-  outline: 3px dashed var(--page-ink);
-  outline-offset: 3px;
-}
-
 /* ---------- Page title ---------- */
 
 .page-header {
@@ -77,7 +43,7 @@ body.music-page {
 
 .page-title {
   margin: 0;
-  font-family: "Philosopher", sans-serif;
+  font-family: "Google Sans", sans-serif;
   font-weight: 700;
   font-size: clamp(2.2rem, 7vw, 5.5rem);
   line-height: 1.05;
@@ -135,7 +101,7 @@ body.music-page {
 /* "My Current Top 5 Albums": stays above the CD while it is pinned */
 .music__heading {
   margin: 0;
-  font-family: "Philosopher", sans-serif;
+  font-family: "Google Sans", sans-serif;
   font-weight: 700;
   font-size: clamp(1rem, 2vw, 1.45rem);
   line-height: 1.4;
@@ -302,7 +268,7 @@ body.music-page {
 }
 
 .music__title {
-  font-family: "Philosopher", sans-serif;
+  font-family: "Google Sans", sans-serif;
   font-weight: 700;
   font-size: clamp(1.15rem, 2.4vw, 1.75rem);
   line-height: 1.3;
@@ -314,7 +280,7 @@ body.music-page {
 
 .music__artist {
   margin-top: 0.45em;
-  font-family: "Philosopher", sans-serif;
+  font-family: "Google Sans", sans-serif;
   font-weight: 400;
   font-size: clamp(0.95rem, 1.8vw, 1.25rem);
   letter-spacing: 0.14em;
@@ -402,51 +368,27 @@ body.music-page {
   transition-delay: 0.22s;
 }
 
-/* The disc only exists while the lid is open */
-.player:not(.is-open) .player__disc {
-  visibility: hidden;
-}
 
-/* The CD lying in the open tray: a flattened disc matching the drawing.
-   Its top half is hidden under the lid's edge (clip set by player.js). */
-.player__disc {
+
+/* The album cover sitting on the open player, standing in front of the lid
+   (position measured from the reference picture) */
+.player__cover {
   position: absolute;
-  left: 34.4%;
-  top: 32.15%;
-  width: 29.5%;
-  height: 12.7%;
-  border-radius: 50%;
-  overflow: hidden;
-  transform-origin: 50% 100%;
-  clip-path: inset(47% 0 0 0);
-  opacity: 0;
-  pointer-events: none;
-  /* centre hole */
-  -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 0 7%, #000 7.5%);
-          mask: radial-gradient(ellipse at 50% 50%, transparent 0 7%, #000 7.5%);
-}
-
-.player.is-open .player__disc:not(.is-empty) {
-  opacity: 1;
-}
-
-.player__disc-art {
-  display: block;
-  width: 100%;
-  height: 100%;
+  left: 34.2%;
+  top: 13.6%;
+  width: 31.75%;
+  aspect-ratio: 1;
   object-fit: cover;
+  opacity: 0;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-/* plastic shine + rim so it reads as a CD */
-.player__disc::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px rgba(30, 30, 30, 0.85);
-  background:
-    radial-gradient(ellipse at 50% 50%, transparent 0 14%, rgba(220, 230, 245, 0.55) 14.5% 17%, transparent 17.5%),
-    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 45%, transparent 60%);
+/* Only there once the lid is open */
+.player:not(.is-open) .player__cover {
+  visibility: hidden;
 }
 
 /* Floating notes while playing */

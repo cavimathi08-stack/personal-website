@@ -1,9 +1,9 @@
 /* =========================================================
    CD player + CD collection rack (music.html)
 
-   Click a CD in the rack: the lid opens (CDPlayerOpen.png), the
-   current disc lifts out, the new one drops into the tray, the lid
-   closes (CDPlayer.png) and the player starts "playing".
+   Click a CD in the rack: the lid opens (CDPlayerOpen.png) and the
+   album cover drops in and sits on the open player, then it starts
+   "playing". Loading another CD lifts the old cover off first.
 
    Albums come from albums.js (window.ALBUMS), the same list as the
    scrolling top 5 above.
@@ -19,8 +19,7 @@
 
   const el = {
     player: root.querySelector(".player"),
-    disc: root.querySelector(".player__disc"),
-    discArt: root.querySelector(".player__disc-art"),
+    cover: root.querySelector(".player__cover"),
     notes: root.querySelector(".player__notes"),
     nowTitle: root.querySelector(".player__now-title"),
     list: root.querySelector(".rack__list"),
@@ -78,25 +77,24 @@
     return wait(TIME.lid);
   }
 
-  function animateDisc(keyframes, duration, easing) {
-    if (!el.disc.animate) return Promise.resolve();
-    const anim = el.disc.animate(keyframes, { duration, easing, fill: "forwards" });
+  function animateCover(keyframes, duration, easing) {
+    if (!el.cover.animate) return Promise.resolve();
+    const anim = el.cover.animate(keyframes, { duration, easing, fill: "forwards" });
     return anim.finished.catch(() => {});
   }
 
-  // Disc drops from above the open lid and slides in under the lid's edge
+  // The cover drops onto the open player with a little bounce
   const DROP = [
-    { transform: "translateY(-430%) scaleY(2.2)", opacity: 0, clipPath: "inset(0 0 0 0)" },
-    { opacity: 1, offset: 0.2 },
-    { transform: "translateY(-35%) scaleY(1.08)", clipPath: "inset(0 0 0 0)", offset: 0.75 },
-    { transform: "translateY(0) scaleY(1)", opacity: 1, clipPath: "inset(47% 0 0 0)" },
+    { transform: "translateY(-55%) rotate(-4deg)", opacity: 0 },
+    { opacity: 1, offset: 0.35 },
+    { transform: "translateY(4%) rotate(1deg)", offset: 0.75 },
+    { transform: "translateY(0) rotate(0deg)", opacity: 1 },
   ];
 
-  // The old disc comes back out the way it went in
+  // ...and is lifted off the same way
   const LIFT = [
-    { transform: "translateY(0) scaleY(1)", opacity: 1, clipPath: "inset(47% 0 0 0)" },
-    { transform: "translateY(-35%) scaleY(1.08)", clipPath: "inset(0 0 0 0)", offset: 0.3 },
-    { transform: "translateY(-430%) scaleY(2.2)", opacity: 0, clipPath: "inset(0 0 0 0)" },
+    { transform: "translateY(0) rotate(0deg)", opacity: 1 },
+    { transform: "translateY(-55%) rotate(4deg)", opacity: 0 },
   ];
 
   async function request(i) {
@@ -121,26 +119,20 @@
   async function load(i) {
     stopPlaying();
 
-    // 1. open the lid; the old disc is in the tray
-    el.disc.classList.toggle("is-empty", loaded === -1);
-    await setLid(true);
-
-    // 2. lift the old disc out
-    if (loaded !== -1) {
-      await animateDisc(LIFT, TIME.lift, "ease-in");
+    // 1. open the lid (first CD only), or lift the old cover off
+    if (loaded === -1) {
+      await setLid(true);
+    } else {
+      await animateCover(LIFT, TIME.lift, "ease-in");
     }
 
-    // 3. drop the new disc in
-    el.discArt.src = albums[i].image;
-    el.disc.classList.remove("is-empty");
+    // 2. the new cover drops onto the player
+    el.cover.src = albums[i].image;
+    el.cover.alt = `${label(albums[i])} album cover`;
     loaded = i;
     markLoaded(i);
     el.nowTitle.textContent = label(albums[i]);
-    await animateDisc(DROP, TIME.drop, "cubic-bezier(.3,.7,.4,1)");
-    await wait(TIME.settle);
-
-    // 4. close the lid and play
-    await setLid(false);
+    await animateCover(DROP, TIME.drop, "cubic-bezier(.3,.7,.4,1)");
     startPlaying();
   }
 

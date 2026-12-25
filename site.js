@@ -1,7 +1,8 @@
 /* =========================================================
    Shared header + footer for every page
    - Header: Header.png repeated across the top, with the nav.
-       <body data-header="fixed">  -> always visible (main page)
+       <body data-header="top">  -> sits at the top of the page and scrolls
+                                      away with it (main page)
        anything else               -> slides down when the cursor reaches
                                       the top of the screen (touch: shows
                                       when scrolling up)
@@ -15,7 +16,7 @@
   /* Leave href "" for items that don't have a page yet */
   const NAV = [
     { label: "Music", href: "music.html" },
-    { label: "Travel", href: "" },
+    { label: "Travel", href: "travel.html" },
     { label: "Dance", href: "" },
   ];
 
@@ -51,7 +52,7 @@
   function buildHeader() {
     const header = document.createElement("header");
     header.className = "site-header";
-    const mode = document.body.dataset.header === "fixed" ? "fixed" : "reveal";
+    const mode = document.body.dataset.header === "top" ? "top" : "reveal";
     header.dataset.mode = mode;
 
     const nav = document.createElement("nav");
